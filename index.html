@@ -3,18 +3,33 @@
 <head>
   <title>Interval Trainer</title>
   <style>
-    body { font-family: Arial; text-align: center; margin-top: 50px; }
-    button { margin: 10px; padding: 10px 20px; }
+    body {
+      font-family: Arial;
+      text-align: center;
+      margin-top: 50px;
+    }
+    button {
+      margin: 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+    }
+    #interval {
+      font-size: 40px;
+      margin: 30px;
+    }
   </style>
 </head>
 <body>
 
 <h1>Interval Trainer</h1>
-<p id="interval">Click generate</p>
+
+<p id="interval">—</p>
 
 <button onclick="generateInterval()">Generate Interval</button>
-<button onclick="showAnswer()">Show Answer</button>
+<button onclick="toggleDirection()">Direction: Ascending</button>
+
 <br>
+
 <button onclick="recordResult(true)">Correct</button>
 <button onclick="recordResult(false)">Wrong</button>
 
@@ -22,28 +37,40 @@
 
 <script>
 const intervals = [
-  {name: "Minor 2nd", semitones: 1},
-  {name: "Major 2nd", semitones: 2},
-  {name: "Minor 3rd", semitones: 3},
-  {name: "Major 3rd", semitones: 4},
-  {name: "Perfect 4th", semitones: 5},
-  {name: "Perfect 5th", semitones: 7},
-  {name: "Minor 6th", semitones: 8},
-  {name: "Major 6th", semitones: 9},
-  {name: "Minor 7th", semitones: 10},
-  {name: "Major 7th", semitones: 11},
-  {name: "Octave", semitones: 12}
+  {name: "bII", semitones: 1},
+  {name: "II", semitones: 2},
+  {name: "bIII", semitones: 3},
+  {name: "III", semitones: 4},
+  {name: "IV", semitones: 5},
+  {name: "V", semitones: 7},
+  {name: "bVI", semitones: 8},
+  {name: "VI", semitones: 9},
+  {name: "bVII", semitones: 10},
+  {name: "VII", semitones: 11},
+  {name: "VIII", semitones: 12}
 ];
 
 let current = null;
+let direction = "ascending";
 
+// Toggle ascending / descending
+function toggleDirection() {
+  direction = (direction === "ascending") ? "descending" : "ascending";
+  document.querySelector("button[onclick='toggleDirection()']").innerText =
+    "Direction: " + (direction === "ascending" ? "Ascending" : "Descending");
+}
+
+// Weighted random (based on weakness per direction)
 function weightedRandom() {
   let stats = JSON.parse(localStorage.getItem("stats")) || {};
 
   let weights = intervals.map(i => {
-    let s = stats[i.name] || {correct: 0, total: 0};
+    let key = i.name + "_" + direction;
+    let s = stats[key] || {correct: 0, total: 0};
+
     let accuracy = s.total ? s.correct / s.total : 0.5;
-    return 1.5 - accuracy; // weaker intervals show more often
+
+    return 1.5 - accuracy; // weaker = higher weight
   });
 
   let sum = weights.reduce((a,b)=>a+b,0);
@@ -55,47 +82,50 @@ function weightedRandom() {
   }
 }
 
+// Generate interval
 function generateInterval() {
   current = weightedRandom();
-  document.getElementById("interval").innerText = "Start from C";
+  document.getElementById("interval").innerText =
+    current.name + " " + (direction === "ascending" ? "↑" : "↓");
 }
 
-function showAnswer() {
-  if (current) {
-    document.getElementById("interval").innerText =
-      "Interval: " + current.name;
-  }
-}
-
+// Record result
 function recordResult(correct) {
   if (!current) return;
 
   let stats = JSON.parse(localStorage.getItem("stats")) || {};
-  let s = stats[current.name] || {correct: 0, total: 0};
+  let key = current.name + "_" + direction;
+
+  let s = stats[key] || {correct: 0, total: 0};
 
   s.total++;
   if (correct) s.correct++;
 
-  stats[current.name] = s;
+  stats[key] = s;
   localStorage.setItem("stats", JSON.stringify(stats));
 
   updateStats();
 }
 
+// Update overall accuracy
 function updateStats() {
   let stats = JSON.parse(localStorage.getItem("stats")) || {};
-  let total = 0, correct = 0;
+
+  let total = 0;
+  let correct = 0;
 
   for (let key in stats) {
     total += stats[key].total;
     correct += stats[key].correct;
   }
 
-  let percent = total ? Math.round((correct/total)*100) : 0;
+  let percent = total ? Math.round((correct / total) * 100) : 0;
+
   document.getElementById("stats").innerText =
-    "Accuracy: " + percent + "%";
+    "Overall Accuracy: " + percent + "%";
 }
 
+// Initialize
 updateStats();
 </script>
 
