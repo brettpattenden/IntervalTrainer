@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Interval Trainer</title>
+  <style>
+    body { font-family: Arial; text-align: center; margin-top: 50px; }
+    button { margin: 10px; padding: 10px 20px; }
+  </style>
+</head>
+<body>
+
+<h1>Interval Trainer</h1>
+<p id="interval">Click generate</p>
+
+<button onclick="generateInterval()">Generate Interval</button>
+<button onclick="showAnswer()">Show Answer</button>
+<br>
+<button onclick="recordResult(true)">Correct</button>
+<button onclick="recordResult(false)">Wrong</button>
+
+<h2 id="stats"></h2>
+
+<script>
+const intervals = [
+  {name: "Minor 2nd", semitones: 1},
+  {name: "Major 2nd", semitones: 2},
+  {name: "Minor 3rd", semitones: 3},
+  {name: "Major 3rd", semitones: 4},
+  {name: "Perfect 4th", semitones: 5},
+  {name: "Perfect 5th", semitones: 7},
+  {name: "Minor 6th", semitones: 8},
+  {name: "Major 6th", semitones: 9},
+  {name: "Minor 7th", semitones: 10},
+  {name: "Major 7th", semitones: 11},
+  {name: "Octave", semitones: 12}
+];
+
+let current = null;
+
+function weightedRandom() {
+  let stats = JSON.parse(localStorage.getItem("stats")) || {};
+
+  let weights = intervals.map(i => {
+    let s = stats[i.name] || {correct: 0, total: 0};
+    let accuracy = s.total ? s.correct / s.total : 0.5;
+    return 1.5 - accuracy; // weaker intervals show more often
+  });
+
+  let sum = weights.reduce((a,b)=>a+b,0);
+  let r = Math.random() * sum;
+
+  for (let i=0;i<intervals.length;i++) {
+    if (r < weights[i]) return intervals[i];
+    r -= weights[i];
+  }
+}
+
+function generateInterval() {
+  current = weightedRandom();
+  document.getElementById("interval").innerText = "Start from C";
+}
+
+function showAnswer() {
+  if (current) {
+    document.getElementById("interval").innerText =
+      "Interval: " + current.name;
+  }
+}
+
+function recordResult(correct) {
+  if (!current) return;
+
+  let stats = JSON.parse(localStorage.getItem("stats")) || {};
+  let s = stats[current.name] || {correct: 0, total: 0};
+
+  s.total++;
+  if (correct) s.correct++;
+
+  stats[current.name] = s;
+  localStorage.setItem("stats", JSON.stringify(stats));
+
+  updateStats();
+}
+
+function updateStats() {
+  let stats = JSON.parse(localStorage.getItem("stats")) || {};
+  let total = 0, correct = 0;
+
+  for (let key in stats) {
+    total += stats[key].total;
+    correct += stats[key].correct;
+  }
+
+  let percent = total ? Math.round((correct/total)*100) : 0;
+  document.getElementById("stats").innerText =
+    "Accuracy: " + percent + "%";
+}
+
+updateStats();
+</script>
+
+</body>
+</html>
